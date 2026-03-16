@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>AI Resume Matching System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="theme-light">
+<div class="app">
+
+    <!-- Top Navigation -->
+    <div class="topbar">
+        <div class="brand">
+            <div class="logo-diag"></div>
+            <div>
+                <h1>AI Resume • Job Matching</h1>
+                <p class="subtitle">Automated candidate screening</p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <span class="theme-label">Switch to Activate Dark Mode</span>
+            <label class="theme-switch">
+                <input id="themeToggle" type="checkbox" aria-label="Toggle dark mode">
+                <span class="toggle-track"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <main class="layout">
+
+        <!-- LEFT: Job Description -->
+        <section class="panel diagonal">
+            <h2 class="panel-title">Step 1: Job Description</h2>
+
+            <form id="jobForm" method="POST">
+                <textarea name="job_description" required placeholder="Paste the job description here...">{{ job_description }}</textarea>
+
+                <div class="row">
+                    <button type="submit" name="save_job" class="btn primary">Save Job</button>
+                    <button type="button" id="clearJob" class="btn ghost">Clear</button>
+                </div>
+            </form>
+
+            {% if job_saved %}
+            <div class="card-brief">
+                <h3>Active Job Description</h3>
+                <div class="job-box">
+                    {{ job_description | e | replace('\n', '<br>') | safe }}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- RIGHT: Upload + KPIs + Results -->
+        <section class="panel diagonal-alt">
+
+            {% if job_saved %}
+            <div class="card-upload">
+                <h2 class="panel-title">Step 2: Upload Resumes</h2>
+
+                <form id="uploadForm" method="POST" enctype="multipart/form-data">
+                    <input type="file" name="resumes" multiple required>
+                    <div class="row">
+                        <button type="submit" name="match_resumes" class="btn primary">
+                            Run Matching
+                        </button>
+                        <span class="muted small">PDF • DOCX • TXT</span>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if kpis %}
+            <div class="kpi-wrap">
+                <div class="kpi diagonal-kpi">
+                    <div class="kpi-value">{{ kpis.total_resumes }}</div>
+                    <div class="kpi-label">Total Resumes</div>
+                </div>
+                <div class="kpi diagonal-kpi">
+                    <div class="kpi-value">{{ kpis.average_match }}%</div>
+                    <div class="kpi-label">Average Match</div>
+                </div>
+                <div class="kpi diagonal-kpi">
+                    <div class="kpi-value">{{ kpis.strong_matches }}</div>
+                    <div class="kpi-label">Strong Matches</div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if results %}
+            <div class="results-panel">
+                <h2 class="panel-title">Matching Results</h2>
+
+                <div class="results-scroll">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Match %</th>
+                                <th>Assessment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for r in results %}
+                            <tr>
+                                <td>{{ r.resume_name }}</td>
+                                <td>
+                                    <span class="score-pill">{{ r.match_percentage }}%</span>
+                                </td>
+                                <td class="assessment {{ r.decision|lower|replace(' ', '-') }}">
+                                    {{ r.decision }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+        </section>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="overlay hidden">
+        <div class="loader">
+            <svg class="spinner" viewBox="0 0 50 50">
+                <circle class="path" cx="25" cy="25" r="20"></circle>
+            </svg>
+            <div class="loader-text">
+                Running AI matching… please wait
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <small>© 2026 Job Description Matching System. All rights reserved.</small>
+    </footer>
+
+</div>
+
+<script>
+/* Theme toggle */
+const toggle = document.getElementById("themeToggle");
+if (localStorage.getItem("theme") === "dark") {
+    document.body.classList.replace("theme-light", "theme-dark");
+    toggle.checked = true;
+}
+toggle.addEventListener("change", () => {
+    document.body.classList.toggle("theme-dark", toggle.checked);
+    document.body.classList.toggle("theme-light", !toggle.checked);
+    localStorage.setItem("theme", toggle.checked ? "dark" : "light");
+});
+
+/* Loader handling */
+const loader = document.getElementById("loadingOverlay");
+["jobForm", "uploadForm"].forEach(id => {
+    const form = document.getElementById(id);
+    if (form) form.addEventListener("submit", () => loader.classList.remove("hidden"));
+});
+window.addEventListener("load", () => loader.classList.add("hidden"));
+
+/* Clear textarea */
+document.getElementById("clearJob")?.addEventListener("click", () => {
+    document.querySelector("textarea").value = "";
+});
+</script>
+
+</body>
+</html>
