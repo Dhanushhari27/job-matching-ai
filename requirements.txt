@@ -3,3 +3,4 @@ scikit-learn
 python-docx
 PyPDF2
 numpy
+gunicorn
